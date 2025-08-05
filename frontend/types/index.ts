@@ -1,127 +1,272 @@
-import { BigNumber } from 'ethers';
+/**
+ * TypeScript type definitions for ERC20 Escrow Kit
+ */
 
-export interface Order {
+export interface EscrowOrder {
+  id: string;
   seller: string;
   buyer: string;
   token: string;
-  amount: BigNumber;
-  price: BigNumber;
+  tokenSymbol?: string;
+  tokenName?: string;
+  amount: string;
+  price: string;
   isCompleted: boolean;
   isCancelled: boolean;
-  createdAt: BigNumber;
-  expiresAt: BigNumber;
+  createdAt: Date | string;
+  expiresAt: Date | string;
+  transactionHistory?: TransactionHistoryItem[];
+}
+
+export interface TransactionHistoryItem {
+  type: 'created' | 'completed' | 'cancelled';
+  hash: string;
+  timestamp: Date | string;
+  blockNumber?: number;
+}
+
+export interface TokenInfo {
+  address: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  balance: string;
+  totalSupply?: string;
+}
+
+export interface FeeInfo {
+  percent: number;
+  address: string;
+  owner?: string;
+}
+
+export interface NetworkInfo {
+  id: number;
+  name: string;
+  symbol: string;
+  color: string;
+  isSupported?: boolean;
+}
+
+export interface WalletState {
+  account: string | null;
+  isConnected: boolean;
+  networkId: number | null;
+  balance: string | null;
+  provider: any | null;
+  signer: any | null;
+}
+
+export interface EscrowHookReturn {
+  // State
+  loading: boolean;
+  error: string | null;
+  feeInfo: FeeInfo;
+  contract: any | null;
+  
+  // Actions
+  createOrder: (tokenAddress: string, amount: string, price: string) => Promise<TransactionResult>;
+  completeOrder: (orderId: string, paymentAmount: string) => Promise<TransactionResult>;
+  cancelOrder: (orderId: string) => Promise<TransactionResult>;
+  
+  // Queries
+  getOrder: (orderId: string) => Promise<EscrowOrder>;
+  getSellerOrders: (sellerAddress: string) => Promise<string[]>;
+  getBuyerOrders: (buyerAddress: string) => Promise<string[]>;
+  getOrderCount: () => Promise<string>;
+  
+  // Utilities
+  calculateFee: (price: string) => string;
+  calculateSellerAmount: (price: string) => string;
+  
+  // Contract info
+  getFeePercent: () => number;
+  getFeeAddress: () => string;
+  getOwner: () => string;
+}
+
+export interface TransactionResult {
+  success: boolean;
+  hash: string;
+  orderId?: string;
+  gasUsed?: string;
+  blockNumber?: number;
+  error?: string;
 }
 
 export interface OrderFormData {
   tokenAddress: string;
   amount: string;
   price: string;
+  duration?: number;
 }
 
-export interface EscrowContractConfig {
-  address: string;
-  abi: any[];
+export interface OrderValidationConfig {
+  minPrice?: string;
+  maxPrice?: string;
+  minAmount?: string;
+  maxAmount?: string;
 }
 
-export interface TransactionResult {
-  hash: string;
-  success: boolean;
-  error?: string;
+export interface OrderFilters {
+  status: 'all' | 'active' | 'completed' | 'cancelled' | 'expired';
+  type: 'all' | 'selling' | 'buying';
+  sortBy: 'newest' | 'oldest' | 'price_high' | 'price_low';
 }
 
-export interface UseEscrowReturn {
-  // Order operations
-  createOrder: (tokenAddress: string, amount: string, price: string) => Promise<TransactionResult>;
-  completeOrder: (orderId: number) => Promise<TransactionResult>;
-  cancelOrder: (orderId: number) => Promise<TransactionResult>;
-  cancelExpiredOrder: (orderId: number) => Promise<TransactionResult>;
-
-  // Data fetching
-  getOrder: (orderId: number) => Promise<Order | null>;
-  getSellerOrders: (sellerAddress: string) => Promise<number[]>;
-  getBuyerOrders: (buyerAddress: string) => Promise<number[]>;
-
-  // Contract info
-  getFeePercent: () => Promise<number>;
-  getFeeAddress: () => Promise<string>;
-  getOrderCount: () => Promise<number>;
-
-  // Loading states
-  loading: boolean;
-  createOrderLoading: boolean;
-  completeOrderLoading: boolean;
-  cancelOrderLoading: boolean;
+export interface PaginationInfo {
+  currentPage: number;
+  totalPages: number;
+  pageSize: number;
+  totalItems: number;
 }
 
-export interface EscrowEvent {
-  orderId: number;
-  seller?: string;
-  buyer?: string;
-  token?: string;
-  amount?: BigNumber;
-  price?: BigNumber;
-  fee?: BigNumber;
-  sellerAmount?: BigNumber;
-  expiresAt?: BigNumber;
-  blockNumber: number;
-  transactionHash: string;
-  timestamp: number;
+// Component Props Types
+export interface OrderFormProps {
+  onSubmit: (data: OrderFormData) => Promise<void>;
+  onTokenValidation?: (tokenAddress: string) => Promise<TokenInfo>;
+  feeInfo?: FeeInfo;
+  loading?: boolean;
+  error?: string | null;
+  validation?: OrderValidationConfig;
+  className?: string;
+  buttonText?: string;
+  showAdvanced?: boolean;
 }
 
 export interface OrderListProps {
-  orders: Order[];
-  loading: boolean;
-  onOrderSelect?: (order: Order, orderId: number) => void;
-  showActions?: boolean;
-  userAddress?: string;
+  orders?: EscrowOrder[];
+  currentAccount?: string;
+  onComplete?: (orderId: string, price: string) => Promise<void>;
+  onCancel?: (orderId: string) => Promise<void>;
+  onRefresh?: () => Promise<void>;
+  loading?: boolean;
+  error?: string | null;
+  className?: string;
+  showFilters?: boolean;
+  showPagination?: boolean;
+  pageSize?: number;
+  feeInfo?: FeeInfo;
 }
 
-export interface OrderCardProps {
-  order: Order;
-  orderId: number;
-  onComplete?: (orderId: number) => void;
-  onCancel?: (orderId: number) => void;
-  showActions?: boolean;
-  userAddress?: string;
+export interface OrderDetailsProps {
+  order?: EscrowOrder;
+  onComplete?: (orderId: string, price: string) => Promise<void>;
+  onCancel?: (orderId: string) => Promise<void>;
+  onRefresh?: () => Promise<void>;
+  currentAccount?: string;
+  feeInfo?: FeeInfo;
+  loading?: boolean;
+  error?: string | null;
+  className?: string;
+  showTransactionHistory?: boolean;
 }
 
-// Contract ABI for TypeScript
-export const ERC20_ESCROW_ABI = [
-  // Events
-  "event OrderCreated(uint256 indexed orderId, address indexed seller, address indexed token, uint256 amount, uint256 price, uint256 expiresAt)",
-  "event OrderCompleted(uint256 indexed orderId, address indexed buyer, uint256 fee, uint256 sellerAmount)",
-  "event OrderCancelled(uint256 indexed orderId, address indexed seller)",
+export interface WalletConnectionProps {
+  onConnect?: (account: string) => void;
+  onDisconnect?: () => void;
+  onNetworkChange?: (networkId: number) => void;
+  account?: string | null;
+  isConnected?: boolean;
+  networkId?: number | null;
+  supportedNetworks?: Record<number, NetworkInfo>;
+  showNetworkInfo?: boolean;
+  showBalance?: boolean;
+  className?: string;
+  autoConnect?: boolean;
+}
 
-  // Read functions
-  "function orders(uint256) view returns (address seller, address buyer, address token, uint256 amount, uint256 price, bool isCompleted, bool isCancelled, uint256 createdAt, uint256 expiresAt)",
-  "function orderCount() view returns (uint256)",
-  "function feePercent() view returns (uint256)",
-  "function feeAddress() view returns (address)",
-  "function getOrder(uint256 orderId) view returns (tuple(address seller, address buyer, address token, uint256 amount, uint256 price, bool isCompleted, bool isCancelled, uint256 createdAt, uint256 expiresAt))",
-  "function getSellerOrders(address seller) view returns (uint256[])",
-  "function getBuyerOrders(address buyer) view returns (uint256[])",
+// Error Types
+export interface EscrowError {
+  code: string;
+  message: string;
+  details?: any;
+}
 
-  // Write functions
-  "function createOrder(address token, uint256 amount, uint256 price)",
-  "function completeOrder(uint256 orderId) payable",
-  "function cancelOrder(uint256 orderId)",
-  "function cancelExpiredOrder(uint256 orderId)",
+export interface ValidationError {
+  field: string;
+  message: string;
+}
 
-  // Owner functions
-  "function updateFeePercent(uint256 newFeePercent)",
-  "function updateFeeAddress(address newFeeAddress)",
-  "function transferOwnership(address newOwner)",
-  "function emergencyWithdraw(address token, uint256 amount)"
-] as const;
+// Contract Event Types
+export interface OrderCreatedEvent {
+  orderId: string;
+  seller: string;
+  token: string;
+  amount: string;
+  price: string;
+  expiresAt: string;
+}
 
-export const ERC20_ABI = [
-  "function name() view returns (string)",
-  "function symbol() view returns (string)",
-  "function decimals() view returns (uint8)",
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address owner) view returns (uint256)",
-  "function allowance(address owner, address spender) view returns (uint256)",
-  "function approve(address spender, uint256 amount) returns (bool)",
-  "function transfer(address to, uint256 amount) returns (bool)",
-  "function transferFrom(address from, address to, uint256 amount) returns (bool)"
-] as const;
+export interface OrderCompletedEvent {
+  orderId: string;
+  buyer: string;
+  fee: string;
+  sellerAmount: string;
+}
+
+export interface OrderCancelledEvent {
+  orderId: string;
+  seller: string;
+}
+
+// Configuration Types
+export interface EscrowConfig {
+  contractAddress: string;
+  contractABI: any[];
+  supportedNetworks: Record<number, NetworkInfo>;
+  defaultNetwork?: number;
+  feePercent?: number;
+  orderDuration?: number;
+}
+
+// Utility Types
+export type OrderStatus = 'active' | 'completed' | 'cancelled' | 'expired';
+export type UserRole = 'seller' | 'buyer' | 'observer';
+export type LoadingState = Record<string, boolean>;
+
+// Constants
+export const ORDER_STATUS = {
+  ACTIVE: 'active' as const,
+  COMPLETED: 'completed' as const,
+  CANCELLED: 'cancelled' as const,
+  EXPIRED: 'expired' as const,
+} as const;
+
+export const USER_ROLE = {
+  SELLER: 'seller' as const,
+  BUYER: 'buyer' as const,
+  OBSERVER: 'observer' as const,
+} as const;
+
+export const TRANSACTION_TYPE = {
+  CREATED: 'created' as const,
+  COMPLETED: 'completed' as const,
+  CANCELLED: 'cancelled' as const,
+} as const;
+
+// Event Handler Types
+export type TokenValidationHandler = (tokenAddress: string) => Promise<TokenInfo>;
+export type OrderSubmitHandler = (data: OrderFormData) => Promise<void>;
+export type OrderActionHandler = (orderId: string, ...args: any[]) => Promise<void>;
+export type WalletEventHandler = (account?: string) => void;
+export type NetworkChangeHandler = (networkId: number) => void;
+
+// Export all types as a namespace for easy importing
+export namespace EscrowTypes {
+  export type Order = EscrowOrder;
+  export type Token = TokenInfo;
+  export type Fee = FeeInfo;
+  export type Network = NetworkInfo;
+  export type Wallet = WalletState;
+  export type Hook = EscrowHookReturn;
+  export type Transaction = TransactionResult;
+  export type FormData = OrderFormData;
+  export type Validation = OrderValidationConfig;
+  export type Filters = OrderFilters;
+  export type Pagination = PaginationInfo;
+  export type Config = EscrowConfig;
+  export type Status = OrderStatus;
+  export type Role = UserRole;
+  export type Error = EscrowError;
+}

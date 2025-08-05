@@ -87,7 +87,6 @@ npx hardhat run scripts/deploy.js --network mainnet
 ### 3. Verify on Etherscan (Optional)
 
 ```bash
-npm install --save-dev @nomiclabs/hardhat-etherscan
 npx hardhat verify --network sepolia CONTRACT_ADDRESS "FEE_ADDRESS"
 ```
 

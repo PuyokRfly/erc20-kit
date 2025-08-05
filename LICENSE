@@ -1,155 +1,37 @@
-COMMERCIAL LICENSE AGREEMENT
+SIMPLE LICENSE - ERC20 Escrow Kit
 
-ERC20 Escrow Kit - Commercial License
+Copyright (c) 2024 ERC20 Kit Developer. All rights reserved.
 
-Copyright (c) 2024 PUYOK Ecosystem. All rights reserved.
+SIMPLE EXPLANATION:
 
-This Commercial License Agreement ("Agreement") is entered into between PUYOK Ecosystem ("Licensor") and the purchaser ("Licensee") of the ERC20 Escrow Kit software package ("Software").
+✅ YOU CAN:
+- Use in 1 commercial project
+- Modify the code
+- Make money from your app
+- Deploy anywhere
 
-1. GRANT OF LICENSE
+❌ YOU CANNOT:
+- Resell this code
+- Share with others
+- Use in multiple projects
+- Remove copyright
 
-Subject to the terms and conditions of this Agreement, Licensor hereby grants to Licensee a non-exclusive, non-transferable license to:
+⚠️ IMPORTANT:
+- You're responsible for security
+- Test on testnet first
+- We're not liable for losses
+- 30-day money back guarantee
 
-a) Use the Software in one (1) commercial project or application
-b) Modify, adapt, and customize the Software for the licensed project
-c) Deploy the Software on any Ethereum-compatible blockchain network
-d) Integrate the Software into Licensee's existing applications and systems
+📧 SUPPORT:
+- Email: erc20kit.blockchain@gmail.com
+- Response: 1-3 days
+- Basic help only
 
-2. RESTRICTIONS
+AI CODE NOTICE:
+This code was made with AI help. You get full commercial rights to use it.
 
-Licensee may NOT:
+PURCHASE CONFIRMATION:
+Thank you for purchasing the ERC20 Escrow Kit!
+Support: erc20kit.blockchain@gmail.com
 
-a) Redistribute, sublicense, or resell the original Software code
-b) Share the Software with unauthorized third parties
-c) Use the Software in multiple projects without purchasing additional licenses
-d) Remove or alter copyright notices or license information
-e) Create derivative works for distribution or sale as standalone products
-f) Reverse engineer, decompile, or disassemble the Software (except as permitted by law)
-
-3. OWNERSHIP AND INTELLECTUAL PROPERTY
-
-a) Licensor retains all rights, title, and interest in the Software
-b) This license does not transfer ownership of the Software to Licensee
-c) Licensee owns any derivative works created specifically for their licensed project
-d) All improvements or modifications that could benefit other users remain property of Licensor
-
-4. SUPPORT AND MAINTENANCE
-
-Licensor provides:
-
-a) Email support for 30 days from purchase date
-b) Bug fixes and critical security updates for 90 days
-c) Access to documentation and integration guides
-d) Response time: Within 24 hours for technical support inquiries
-
-Extended support packages available separately.
-
-5. WARRANTIES AND DISCLAIMERS
-
-a) The Software is provided "AS IS" without warranty of any kind
-b) Licensor disclaims all warranties, express or implied, including merchantability and fitness for a particular purpose
-c) Licensor does not warrant that the Software will be error-free or uninterrupted
-d) Licensee assumes all risks associated with the use of blockchain technology
-
-6. LIMITATION OF LIABILITY
-
-In no event shall Licensor be liable for:
-
-a) Any indirect, incidental, special, or consequential damages
-b) Loss of profits, data, or business opportunities
-c) Damages exceeding the amount paid for the Software license
-d) Security vulnerabilities in deployed smart contracts (Licensee's responsibility)
-e) Network fees, gas costs, or blockchain-related expenses
-
-7. BLOCKCHAIN-SPECIFIC TERMS
-
-a) Licensee is responsible for smart contract security audits before production deployment
-b) Licensee assumes all risks related to blockchain deployment and operation
-c) Licensor is not responsible for network congestion, gas fees, or blockchain downtime
-d) Licensee must comply with all applicable cryptocurrency and blockchain regulations
-
-8. COMPLIANCE
-
-Licensee agrees to:
-
-a) Comply with all applicable laws and regulations
-b) Not use the Software for illegal or prohibited activities
-c) Implement appropriate security measures for production deployments
-d) Conduct proper testing before deploying to mainnet
-
-9. TERMINATION
-
-This license automatically terminates if:
-
-a) Licensee violates any terms of this Agreement
-b) Licensee fails to pay any applicable fees
-c) Licensee attempts to circumvent license restrictions
-
-Upon termination, Licensee must cease all use of the Software and destroy all copies.
-
-10. ADDITIONAL LICENSES
-
-For multiple projects or enterprise use:
-
-a) Contact sales@puyok.dev for volume licensing
-b) Enterprise licenses available with extended support
-c) Custom development services available separately
-d) White-label licensing options for resellers
-
-11. UPDATES AND MODIFICATIONS
-
-a) Minor updates and bug fixes are included for 90 days
-b) Major version updates may require separate purchase
-c) Licensee will be notified of available updates via email
-d) Updates do not extend the original support period
-
-12. GOVERNING LAW
-
-This Agreement shall be governed by and construed in accordance with the laws of [Jurisdiction], without regard to its conflict of law provisions.
-
-13. ENTIRE AGREEMENT
-
-This Agreement constitutes the entire agreement between the parties and supersedes all prior or contemporaneous understandings, whether written or oral.
-
-14. CONTACT INFORMATION
-
-For licensing questions, support, or additional licenses:
-
-Email: support@puyok.dev
-Sales: sales@puyok.dev
-Website: https://puyok.dev
-
-By purchasing and using the ERC20 Escrow Kit, Licensee acknowledges that they have read, understood, and agree to be bound by the terms of this Commercial License Agreement.
-
----
-
-PURCHASE CONFIRMATION
-
-License Type: Single Commercial Project License
-Product: ERC20 Escrow Kit v1.0
-License Fee: $49 USD (one-time payment)
-Support Period: 30 days email support
-Bug Fix Period: 90 days priority fixes
-
-WHAT'S INCLUDED:
-✓ Complete smart contract source code
-✓ React hooks and components
-✓ TypeScript definitions
-✓ Deployment scripts
-✓ Integration documentation
-✓ Security best practices guide
-✓ 30 days email support
-✓ 90 days bug fixes and security updates
-✓ Commercial usage rights for one project
-
-GETTING STARTED:
-1. Review the README.md file for overview
-2. Follow the Integration Guide in guides/ERC20_Escrow_Integration.md
-3. Deploy smart contracts using scripts/deploy.js
-4. Integrate frontend components from frontend/ directory
-5. Contact support@puyok.dev if you need assistance
-
-Thank you for choosing ERC20 Escrow Kit!
-
-PUYOK Ecosystem
-Building the future of blockchain development
+Ready to build your token marketplace! 🚀

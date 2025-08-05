@@ -1,0 +1,95 @@
+{
+  "name": "erc20-escrow-kit",
+  "version": "2.0.0",
+  "description": "Production-ready ERC20 escrow smart contract kit with multi-network support",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "test:gas": "REPORT_GAS=true hardhat test",
+    "test:coverage": "hardhat coverage",
+    "node": "hardhat node",
+    "clean": "hardhat clean",
+    "size": "hardhat size-contracts",
+    "lint": "eslint . --ext .js,.ts",
+    "lint:fix": "eslint . --ext .js,.ts --fix",
+    
+    "deploy": "hardhat run scripts/deploy.js",
+    "deploy:localhost": "hardhat run scripts/deploy.js --network localhost",
+    "deploy:hardhat": "hardhat run scripts/deploy.js --network hardhat",
+    
+    "deploy:mainnet": "hardhat run scripts/deploy.js --network mainnet",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
+    "deploy:goerli": "hardhat run scripts/deploy.js --network goerli",
+    
+    "deploy:polygon": "hardhat run scripts/deploy.js --network polygon",
+    "deploy:mumbai": "hardhat run scripts/deploy.js --network polygonMumbai",
+    
+    "deploy:arbitrum": "hardhat run scripts/deploy.js --network arbitrumOne",
+    "deploy:arbitrum-sepolia": "hardhat run scripts/deploy.js --network arbitrumSepolia",
+    
+    "deploy:optimism": "hardhat run scripts/deploy.js --network optimism",
+    "deploy:optimism-sepolia": "hardhat run scripts/deploy.js --network optimismSepolia",
+    
+    "deploy:base": "hardhat run scripts/deploy.js --network base",
+    "deploy:base-sepolia": "hardhat run scripts/deploy.js --network baseSepolia",
+    
+    "deploy:bsc": "hardhat run scripts/deploy.js --network bsc",
+    "deploy:bsc-testnet": "hardhat run scripts/deploy.js --network bscTestnet",
+    
+    "verify:mainnet": "hardhat verify --network mainnet",
+    "verify:sepolia": "hardhat verify --network sepolia",
+    "verify:polygon": "hardhat verify --network polygon",
+    "verify:arbitrum": "hardhat verify --network arbitrumOne",
+    "verify:optimism": "hardhat verify --network optimism",
+    "verify:base": "hardhat verify --network base",
+    "verify:bsc": "hardhat verify --network bsc",
+    
+    "flatten": "hardhat flatten contracts/ERC20Escrow.sol > flattened/ERC20Escrow.sol",
+    "console:mainnet": "hardhat console --network mainnet",
+    "console:sepolia": "hardhat console --network sepolia",
+    "console:polygon": "hardhat console --network polygon"
+  },
+  "keywords": [
+    "ethereum",
+    "solidity",
+    "erc20",
+    "escrow",
+    "defi",
+    "smart-contracts",
+    "hardhat",
+    "multi-network",
+    "layer2",
+    "polygon",
+    "arbitrum",
+    "optimism",
+    "base"
+  ],
+  "author": "PUYOK Ecosystem",
+  "license": "Commercial",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^3.0.0",
+    "hardhat": "^2.17.0",
+    "hardhat-gas-reporter": "^1.0.9",
+    "hardhat-contract-sizer": "^2.10.0",
+    "dotenv": "^16.3.1",
+    "eslint": "^8.45.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^4.9.3",
+    "express": "^4.18.2"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PUYOK/erc20-escrow-kit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PUYOK/erc20-escrow-kit/issues"
+  },
+  "homepage": "https://github.com/PUYOK/erc20-escrow-kit#readme"
+}

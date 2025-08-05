@@ -1,107 +1,95 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { ethers } from 'ethers';
 
-// ERC20 Escrow ABI
-const ERC20_ESCROW_ABI = [
-  // Events
-  "event OrderCreated(uint256 indexed orderId, address indexed seller, address indexed token, uint256 amount, uint256 price, uint256 expiresAt)",
-  "event OrderCompleted(uint256 indexed orderId, address indexed buyer, uint256 fee, uint256 sellerAmount)",
-  "event OrderCancelled(uint256 indexed orderId, address indexed seller)",
-
-  // Read functions
-  "function orders(uint256) view returns (address seller, address buyer, address token, uint256 amount, uint256 price, bool isCompleted, bool isCancelled, uint256 createdAt, uint256 expiresAt)",
-  "function orderCount() view returns (uint256)",
-  "function feePercent() view returns (uint256)",
-  "function feeAddress() view returns (address)",
-  "function getOrder(uint256 orderId) view returns (tuple(address seller, address buyer, address token, uint256 amount, uint256 price, bool isCompleted, bool isCancelled, uint256 createdAt, uint256 expiresAt))",
-  "function getSellerOrders(address seller) view returns (uint256[])",
-  "function getBuyerOrders(address buyer) view returns (uint256[])",
-
-  // Write functions
-  "function createOrder(address token, uint256 amount, uint256 price)",
-  "function completeOrder(uint256 orderId) payable",
-  "function cancelOrder(uint256 orderId)",
-  "function cancelExpiredOrder(uint256 orderId)"
-];
-
-// ERC20 Token ABI
-const ERC20_ABI = [
-  "function name() view returns (string)",
-  "function symbol() view returns (string)",
-  "function decimals() view returns (uint8)",
-  "function balanceOf(address owner) view returns (uint256)",
-  "function allowance(address owner, address spender) view returns (uint256)",
-  "function approve(address spender, uint256 amount) returns (bool)",
-  "function transfer(address to, uint256 amount) returns (bool)"
-];
-
 /**
- * React hook for interacting with ERC20Escrow contract
- * @param {string} contractAddress - Address of the deployed ERC20Escrow contract
- * @param {ethers.Signer} signer - Ethereum signer object
- * @returns {Object} Hook methods and state
+ * Custom hook for interacting with ERC20 Escrow contracts
+ * @param {string} contractAddress - The deployed escrow contract address
+ * @param {object} signer - Ethers.js signer instance
+ * @param {Array} contractABI - Contract ABI array
+ * @returns {object} Hook methods and state
  */
-export default function useERC20Escrow(contractAddress, signer) {
+export const useERC20Escrow = (contractAddress, signer, contractABI) => {
   const [loading, setLoading] = useState(false);
-  const [createOrderLoading, setCreateOrderLoading] = useState(false);
-  const [completeOrderLoading, setCompleteOrderLoading] = useState(false);
-  const [cancelOrderLoading, setCancelOrderLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [contract, setContract] = useState(null);
+  const [feeInfo, setFeeInfo] = useState({ percent: 0, address: '', owner: '' });
 
-  // Get contract instance
-  const getContract = useCallback(() => {
-    if (!contractAddress || !signer) return null;
-    return new ethers.Contract(contractAddress, ERC20_ESCROW_ABI, signer);
-  }, [contractAddress, signer]);
+  // Initialize contract instance
+  useEffect(() => {
+    if (contractAddress && signer && contractABI) {
+      try {
+        const contractInstance = new ethers.Contract(contractAddress, contractABI, signer);
+        setContract(contractInstance);
+        loadContractInfo(contractInstance);
+      } catch (err) {
+        setError(`Failed to initialize contract: ${err.message}`);
+      }
+    }
+  }, [contractAddress, signer, contractABI]);
 
-  // Get ERC20 token contract
-  const getTokenContract = useCallback((tokenAddress) => {
-    if (!tokenAddress || !signer) return null;
-    return new ethers.Contract(tokenAddress, ERC20_ABI, signer);
-  }, [signer]);
-
-  /**
-   * Create a new escrow order
-   * @param {string} tokenAddress - ERC20 token contract address
-   * @param {string} amount - Amount of tokens (in token units)
-   * @param {string} price - Price in ETH
-   * @returns {Promise<Object>} Transaction result
-   */
-  const createOrder = useCallback(async (tokenAddress, amount, price) => {
-    setCreateOrderLoading(true);
+  // Load contract information
+  const loadContractInfo = async (contractInstance) => {
     try {
-      const contract = getContract();
-      const tokenContract = getTokenContract(tokenAddress);
+      const [feePercent, feeAddress, owner] = await Promise.all([
+        contractInstance.feePercent(),
+        contractInstance.feeAddress(),
+        contractInstance.owner(),
+      ]);
+      
+      setFeeInfo({
+        percent: Number(feePercent),
+        address: feeAddress,
+        owner: owner,
+      });
+    } catch (err) {
+      console.error('Failed to load contract info:', err);
+    }
+  };
 
-      if (!contract || !tokenContract) {
-        throw new Error("Contract not initialized");
+  // Create a new escrow order
+  const createOrder = useCallback(async (tokenAddress, amount, price) => {
+    if (!contract) {
+      throw new Error('Contract not initialized');
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      // Validate inputs
+      if (!ethers.isAddress(tokenAddress)) {
+        throw new Error('Invalid token address');
+      }
+      
+      if (!amount || ethers.toBigInt(amount) <= 0) {
+        throw new Error('Amount must be greater than 0');
+      }
+      
+      if (!price || ethers.parseEther(price.toString()) <= 0) {
+        throw new Error('Price must be greater than 0');
       }
 
-      // Get token decimals for proper amount formatting
-      const decimals = await tokenContract.decimals();
-      const formattedAmount = ethers.parseUnits(amount.toString(), decimals);
-      const formattedPrice = ethers.parseEther(price.toString());
+      const priceWei = ethers.parseEther(price.toString());
+      const amountBigInt = ethers.toBigInt(amount);
 
-      // Check token balance
-      const balance = await tokenContract.balanceOf(await signer.getAddress());
-      if (balance < formattedAmount) {
-        throw new Error("Insufficient token balance");
-      }
+      // Estimate gas
+      const gasEstimate = await contract.createOrder.estimateGas(
+        tokenAddress,
+        amountBigInt,
+        priceWei
+      );
 
-      // Check allowance
-      const allowance = await tokenContract.allowance(await signer.getAddress(), contractAddress);
-      if (allowance < formattedAmount) {
-        // Request approval first
-        console.log("Requesting token approval...");
-        const approveTx = await tokenContract.approve(contractAddress, formattedAmount);
-        await approveTx.wait();
-        console.log("Token approval confirmed");
-      }
+      // Add 20% buffer to gas estimate
+      const gasLimit = gasEstimate * 120n / 100n;
 
-      // Create the escrow order
-      const tx = await contract.createOrder(tokenAddress, formattedAmount, formattedPrice);
+      // Execute transaction
+      const tx = await contract.createOrder(tokenAddress, amountBigInt, priceWei, {
+        gasLimit,
+      });
+
       const receipt = await tx.wait();
-
-      // Extract order ID from event logs
+      
+      // Parse OrderCreated event
       const orderCreatedEvent = receipt.logs.find(log => {
         try {
           const parsed = contract.interface.parseLog(log);
@@ -114,275 +102,201 @@ export default function useERC20Escrow(contractAddress, signer) {
       let orderId = null;
       if (orderCreatedEvent) {
         const parsed = contract.interface.parseLog(orderCreatedEvent);
-        orderId = parsed.args.orderId.toString();
+        orderId = parsed.args.orderId;
       }
 
       return {
-        hash: tx.hash,
         success: true,
-        orderId: orderId,
-        receipt: receipt
+        hash: receipt.hash,
+        orderId: orderId?.toString(),
+        gasUsed: receipt.gasUsed?.toString(),
+        blockNumber: receipt.blockNumber,
       };
-    } catch (error) {
-      console.error("Create order failed:", error);
-      return {
-        hash: null,
-        success: false,
-        error: error.message
-      };
+    } catch (err) {
+      const errorMessage = err.reason || err.message || 'Transaction failed';
+      setError(errorMessage);
+      throw new Error(errorMessage);
     } finally {
-      setCreateOrderLoading(false);
+      setLoading(false);
     }
-  }, [contractAddress, signer, getContract, getTokenContract]);
+  }, [contract]);
 
-  /**
-   * Complete an existing escrow order
-   * @param {number} orderId - ID of the order to complete
-   * @returns {Promise<Object>} Transaction result
-   */
-  const completeOrder = useCallback(async (orderId) => {
-    setCompleteOrderLoading(true);
-    try {
-      const contract = getContract();
-      if (!contract) {
-        throw new Error("Contract not initialized");
-      }
-
-      // Get order details to determine price
-      const order = await contract.getOrder(orderId);
-      const price = order.price;
-
-      // Complete the order with payment
-      const tx = await contract.completeOrder(orderId, { value: price });
-      const receipt = await tx.wait();
-
-      return {
-        hash: tx.hash,
-        success: true,
-        receipt: receipt
-      };
-    } catch (error) {
-      console.error("Complete order failed:", error);
-      return {
-        hash: null,
-        success: false,
-        error: error.message
-      };
-    } finally {
-      setCompleteOrderLoading(false);
+  // Complete an escrow order
+  const completeOrder = useCallback(async (orderId, paymentAmount) => {
+    if (!contract) {
+      throw new Error('Contract not initialized');
     }
-  }, [getContract]);
 
-  /**
-   * Cancel an escrow order
-   * @param {number} orderId - ID of the order to cancel
-   * @returns {Promise<Object>} Transaction result
-   */
-  const cancelOrder = useCallback(async (orderId) => {
-    setCancelOrderLoading(true);
-    try {
-      const contract = getContract();
-      if (!contract) {
-        throw new Error("Contract not initialized");
-      }
-
-      const tx = await contract.cancelOrder(orderId);
-      const receipt = await tx.wait();
-
-      return {
-        hash: tx.hash,
-        success: true,
-        receipt: receipt
-      };
-    } catch (error) {
-      console.error("Cancel order failed:", error);
-      return {
-        hash: null,
-        success: false,
-        error: error.message
-      };
-    } finally {
-      setCancelOrderLoading(false);
-    }
-  }, [getContract]);
-
-  /**
-   * Cancel an expired order
-   * @param {number} orderId - ID of the expired order to cancel
-   * @returns {Promise<Object>} Transaction result
-   */
-  const cancelExpiredOrder = useCallback(async (orderId) => {
-    setCancelOrderLoading(true);
-    try {
-      const contract = getContract();
-      if (!contract) {
-        throw new Error("Contract not initialized");
-      }
-
-      const tx = await contract.cancelExpiredOrder(orderId);
-      const receipt = await tx.wait();
-
-      return {
-        hash: tx.hash,
-        success: true,
-        receipt: receipt
-      };
-    } catch (error) {
-      console.error("Cancel expired order failed:", error);
-      return {
-        hash: null,
-        success: false,
-        error: error.message
-      };
-    } finally {
-      setCancelOrderLoading(false);
-    }
-  }, [getContract]);
-
-  /**
-   * Get order details by ID
-   * @param {number} orderId - Order ID
-   * @returns {Promise<Object|null>} Order details or null
-   */
-  const getOrder = useCallback(async (orderId) => {
     setLoading(true);
-    try {
-      const contract = getContract();
-      if (!contract) return null;
+    setError(null);
 
+    try {
+      const value = ethers.parseEther(paymentAmount.toString());
+      
+      const gasEstimate = await contract.completeOrder.estimateGas(orderId, { value });
+      const gasLimit = gasEstimate * 120n / 100n;
+
+      const tx = await contract.completeOrder(orderId, {
+        value,
+        gasLimit,
+      });
+
+      const receipt = await tx.wait();
+      return {
+        success: true,
+        hash: receipt.hash,
+        gasUsed: receipt.gasUsed?.toString(),
+        blockNumber: receipt.blockNumber,
+      };
+    } catch (err) {
+      const errorMessage = err.reason || err.message || 'Transaction failed';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  }, [contract]);
+
+  // Cancel an escrow order
+  const cancelOrder = useCallback(async (orderId) => {
+    if (!contract) {
+      throw new Error('Contract not initialized');
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const gasEstimate = await contract.cancelOrder.estimateGas(orderId);
+      const gasLimit = gasEstimate * 120n / 100n;
+
+      const tx = await contract.cancelOrder(orderId, { gasLimit });
+      const receipt = await tx.wait();
+      
+      return {
+        success: true,
+        hash: receipt.hash,
+        gasUsed: receipt.gasUsed?.toString(),
+        blockNumber: receipt.blockNumber,
+      };
+    } catch (err) {
+      const errorMessage = err.reason || err.message || 'Transaction failed';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  }, [contract]);
+
+  // Get order details
+  const getOrder = useCallback(async (orderId) => {
+    if (!contract) {
+      throw new Error('Contract not initialized');
+    }
+
+    try {
       const order = await contract.getOrder(orderId);
       return {
         seller: order.seller,
         buyer: order.buyer,
         token: order.token,
-        amount: order.amount,
-        price: order.price,
+        amount: order.amount.toString(),
+        price: ethers.formatEther(order.price),
         isCompleted: order.isCompleted,
         isCancelled: order.isCancelled,
-        createdAt: order.createdAt,
-        expiresAt: order.expiresAt
+        createdAt: new Date(Number(order.createdAt) * 1000),
+        expiresAt: new Date(Number(order.expiresAt) * 1000),
       };
-    } catch (error) {
-      console.error("Get order failed:", error);
-      return null;
-    } finally {
-      setLoading(false);
+    } catch (err) {
+      throw new Error(`Failed to get order: ${err.message}`);
     }
-  }, [getContract]);
+  }, [contract]);
 
-  /**
-   * Get all orders by seller address
-   * @param {string} sellerAddress - Seller's address
-   * @returns {Promise<number[]>} Array of order IDs
-   */
+  // Get orders by seller
   const getSellerOrders = useCallback(async (sellerAddress) => {
-    setLoading(true);
-    try {
-      const contract = getContract();
-      if (!contract) return [];
+    if (!contract) {
+      throw new Error('Contract not initialized');
+    }
 
+    try {
       const orderIds = await contract.getSellerOrders(sellerAddress);
-      return orderIds.map(id => parseInt(id.toString()));
-    } catch (error) {
-      console.error("Get seller orders failed:", error);
-      return [];
-    } finally {
-      setLoading(false);
+      return orderIds.map(id => id.toString());
+    } catch (err) {
+      throw new Error(`Failed to get seller orders: ${err.message}`);
     }
-  }, [getContract]);
+  }, [contract]);
 
-  /**
-   * Get all orders by buyer address
-   * @param {string} buyerAddress - Buyer's address
-   * @returns {Promise<number[]>} Array of order IDs
-   */
+  // Get orders by buyer
   const getBuyerOrders = useCallback(async (buyerAddress) => {
-    setLoading(true);
-    try {
-      const contract = getContract();
-      if (!contract) return [];
+    if (!contract) {
+      throw new Error('Contract not initialized');
+    }
 
+    try {
       const orderIds = await contract.getBuyerOrders(buyerAddress);
-      return orderIds.map(id => parseInt(id.toString()));
-    } catch (error) {
-      console.error("Get buyer orders failed:", error);
-      return [];
-    } finally {
-      setLoading(false);
+      return orderIds.map(id => id.toString());
+    } catch (err) {
+      throw new Error(`Failed to get buyer orders: ${err.message}`);
     }
-  }, [getContract]);
+  }, [contract]);
 
-  /**
-   * Get current fee percentage
-   * @returns {Promise<number>} Fee percentage in basis points
-   */
-  const getFeePercent = useCallback(async () => {
-    try {
-      const contract = getContract();
-      if (!contract) return 0;
+  // Calculate fee for a given price
+  const calculateFee = useCallback((price) => {
+    if (!price || !feeInfo.percent) return '0';
+    const priceFloat = parseFloat(price);
+    const fee = (priceFloat * feeInfo.percent) / 10000;
+    return fee.toFixed(6);
+  }, [feeInfo.percent]);
 
-      const feePercent = await contract.feePercent();
-      return parseInt(feePercent.toString());
-    } catch (error) {
-      console.error("Get fee percent failed:", error);
-      return 0;
-    }
-  }, [getContract]);
+  // Calculate seller amount after fee
+  const calculateSellerAmount = useCallback((price) => {
+    if (!price || !feeInfo.percent) return price || '0';
+    const priceFloat = parseFloat(price);
+    const fee = (priceFloat * feeInfo.percent) / 10000;
+    return (priceFloat - fee).toFixed(6);
+  }, [feeInfo.percent]);
 
-  /**
-   * Get fee recipient address
-   * @returns {Promise<string>} Fee address
-   */
-  const getFeeAddress = useCallback(async () => {
-    try {
-      const contract = getContract();
-      if (!contract) return "";
-
-      return await contract.feeAddress();
-    } catch (error) {
-      console.error("Get fee address failed:", error);
-      return "";
-    }
-  }, [getContract]);
-
-  /**
-   * Get total number of orders created
-   * @returns {Promise<number>} Order count
-   */
+  // Get current order count
   const getOrderCount = useCallback(async () => {
-    try {
-      const contract = getContract();
-      if (!contract) return 0;
-
-      const count = await contract.orderCount();
-      return parseInt(count.toString());
-    } catch (error) {
-      console.error("Get order count failed:", error);
-      return 0;
+    if (!contract) {
+      throw new Error('Contract not initialized');
     }
-  }, [getContract]);
+
+    try {
+      const count = await contract.orderCount();
+      return count.toString();
+    } catch (err) {
+      throw new Error(`Failed to get order count: ${err.message}`);
+    }
+  }, [contract]);
 
   return {
-    // Order operations
+    // State
+    loading,
+    error,
+    feeInfo,
+    contract,
+    
+    // Actions
     createOrder,
     completeOrder,
     cancelOrder,
-    cancelExpiredOrder,
-
-    // Data fetching
+    
+    // Queries
     getOrder,
     getSellerOrders,
     getBuyerOrders,
-
-    // Contract info
-    getFeePercent,
-    getFeeAddress,
     getOrderCount,
-
-    // Loading states
-    loading,
-    createOrderLoading,
-    completeOrderLoading,
-    cancelOrderLoading
+    
+    // Utilities
+    calculateFee,
+    calculateSellerAmount,
+    
+    // Contract info
+    getFeePercent: () => feeInfo.percent,
+    getFeeAddress: () => feeInfo.address,
+    getOwner: () => feeInfo.owner,
   };
-}
+};
+
+export default useERC20Escrow;
